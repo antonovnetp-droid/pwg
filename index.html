@@ -1,214 +1,83 @@
 <!doctype html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Депо 3D — железнодорожная лаборатория</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101c29"><title>ДЕПО 3D — учебная лаборатория</title>
 <style>
-*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#101b25;color:#eef6fa;font:15px system-ui,Arial}#game{position:fixed;inset:0}
-#hud{position:fixed;inset:14px 14px auto;display:flex;justify-content:space-between;gap:10px;pointer-events:none}
-.panel{background:#102332df;border:1px solid #8bb0c044;border-radius:12px;padding:10px 14px;backdrop-filter:blur(8px);box-shadow:0 8px 26px #0005}
-#stats{display:flex;gap:15px;flex-wrap:wrap}.muted{color:#b8cbd6}
-#objective{position:fixed;left:14px;bottom:14px;max-width:380px;line-height:1.45}
-#prompt{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:none;white-space:nowrap}
-#cross{position:fixed;left:50%;top:50%;width:9px;height:9px;border:1px solid #fff9;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
-#controls{position:fixed;right:14px;bottom:14px;font-size:12px;line-height:1.65;color:#c5d8e2}
-#mapPanel{position:fixed;right:14px;top:92px;width:210px;padding:9px;background:#102332df;border:1px solid #8bb0c044;border-radius:12px;backdrop-filter:blur(8px);box-shadow:0 8px 26px #0005}
-#mapCanvas{display:block;width:100%;height:auto;border-radius:7px;background:#263b45}
-#mapLegend{font-size:10px;color:#c5d8e2;line-height:1.6;margin-top:5px}
-@media(max-width:720px){#mapPanel{top:105px;right:8px;width:145px;padding:6px}#mapLegend{font-size:9px}}
-#startScreen{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#07131dcc}
-#startScreen .panel{max-width:570px;padding:25px}button{border:0;border-radius:8px;padding:11px 17px;background:#218fc3;color:white;font-weight:800;cursor:pointer}
-button:hover{background:#39a9df}
-@media(max-width:720px){#controls{display:none}#stats{font-size:12px}#objective{max-width:calc(100vw - 28px)}}
-#mapPanel{cursor:pointer;z-index:10}#fullMap{position:fixed;inset:5vh 5vw;z-index:50;display:none;padding:14px;background:#102332f5;border:1px solid #9bbdce66;border-radius:16px;box-shadow:0 16px 60px #000b}#fullMap.open{display:flex;flex-direction:column}#fullMap canvas{display:block;flex:1;width:100%;height:auto;min-width:0;min-height:0;object-fit:contain;background:#263b45;border-radius:9px;touch-action:pan-y}#mapTop{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;flex-shrink:0}#mobileControls{display:none}#mobileStick{position:fixed;left:18px;bottom:24px;width:132px;height:132px;border-radius:50%;background:#102332dd;border:2px solid #d5e8f088;z-index:31;touch-action:none;pointer-events:auto}#stickKnob{position:absolute;width:52px;height:52px;left:38px;top:38px;border-radius:50%;background:#7ec9e8;border:2px solid #e8f8ff;box-shadow:0 3px 12px #0008;pointer-events:none}#mobileButtons{position:fixed;right:16px;bottom:24px;display:grid;grid-template-columns:repeat(2,64px);gap:10px;z-index:31;pointer-events:auto}#mobileButtons button{width:64px;height:64px;border-radius:50%;padding:0;background:#123d56e8;border:2px solid #c8e8f077;box-shadow:0 4px 12px #0007;font-size:12px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;pointer-events:auto}#mobileButtons button:active{background:#218fc3;transform:scale(.96)}#mapToggle{position:fixed;right:14px;top:76px;z-index:32;padding:9px 13px}#lookHint{position:fixed;left:50%;top:58%;transform:translateX(-50%);font-size:11px;color:#fff9;pointer-events:none;display:none}@media(max-width:720px){#mobileControls{display:block;position:fixed;inset:0;z-index:1000;pointer-events:none}#mobileStick,#mobileButtons{z-index:1001;pointer-events:auto}#mobileButtons button{position:relative;touch-action:none;pointer-events:auto}#mapToggle{z-index:1002}#fullMap{z-index:1100}#controls{display:none}#mapPanel{top:105px;right:8px;width:145px;padding:6px}#mapLegend{display:none}#mapToggle{top:70px;right:8px;padding:8px 11px;font-size:12px}#objective{bottom:170px;max-width:calc(100vw - 28px);font-size:12px;padding:8px 10px}#hud{inset:8px 8px auto}#hud .panel{padding:7px 9px}#hud .muted{font-size:10px}#stats{gap:7px;font-size:10px}#prompt{bottom:165px;font-size:12px;max-width:80vw;white-space:normal;text-align:center}#fullMap{inset:3vh 3vw;padding:9px}#mobileStick{width:116px;height:116px}#stickKnob{left:32px;top:32px}#mobileButtons{grid-template-columns:repeat(2,58px);gap:8px}#mobileButtons button{width:58px;height:58px}}
-</style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-</head>
-<body>
-<div id="game"></div>
-<div id="hud">
- <div class="panel"><b>ДЕПО 3D</b><div class="muted">Железнодорожная лаборатория</div></div>
- <div class="panel" id="stats"><span>Очки: <b id="score">0</b></span><span>Задания: <b id="progress">0/3</b></span></div>
-</div>
-<div id="cross"></div>
-<div id="mapPanel" title="Открыть полную карту"><b style="font-size:12px">КАРТА</b><canvas id="mapCanvas" width="360" height="420"></canvas><div id="mapLegend">● Ты　▬ Поезд<br>◆ Объекты осмотра</div></div><button id="mapToggle">Карта</button><div id="fullMap"><div id="mapTop"><b>ПЛАН ДЕПО</b><button id="closeMap">Закрыть ✕</button></div><canvas id="fullMapCanvas" width="900" height="1000"></canvas><div class="muted" style="font-size:12px;padding-top:7px">Зелёный — игрок · Синий — поезд · Жёлтый — точки осмотра · Север сверху</div></div><div id="mobileControls"><div id="mobileStick"><div id="stickKnob"></div></div><div id="mobileButtons"><button id="btnInteract">E<br>ДЕЙСТВИЕ</button><button id="btnRun">БЕГ</button><button id="btnUp">ВПЕРЁД</button><button id="btnDown">НАЗАД</button><button id="btnLeft">◀</button><button id="btnRight">▶</button></div></div>
-<div id="objective" class="panel"><b>Задание</b><div id="task">Осмотри учебную площадку и найди три интерактивных объекта.</div><div class="muted" id="hint">Подойди к объекту и нажми E.</div></div>
-<div id="prompt" class="panel"></div>
-<div id="controls" class="panel"><b>Управление</b><br>WASD — движение · мышь — обзор<br>E — взаимодействие · Shift — быстрее<br>Когда выбран пантограф: ← / → — раскачивание<br>Esc — освободить мышь</div>
-<div id="startScreen"><div class="panel"><h1>ДЕПО 3D — ПАТРУЛЬ</h1><p>Исследуй детализированное учебное депо, осмотри электричку и оборудование. Автономные охранные боты патрулируют пешеходные зоны и следят за безопасными границами. На ограждённой площадке можно управлять демонстрационным пантографом и наблюдать его пружинную механику.</p><p class="muted">Игровая сцена — безопасная лаборатория: доступ к путям и служебной зоне заблокирован. Пантограф работает только как демонстрационная модель.</p><button id="start">Начать игру</button></div></div>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101c29;color:#eef7ff;font:15px system-ui,Arial}canvas{display:block}#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.panel{background:#102333dc;border:1px solid #a7d6ef35;border-radius:13px;padding:10px 13px;box-shadow:0 8px 26px #0005;backdrop-filter:blur(8px)}
+#hud{position:fixed;z-index:5;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}#stats{display:flex;gap:12px;flex-wrap:wrap;font-size:13px}#taskbox{position:fixed;z-index:5;left:12px;bottom:12px;max-width:min(390px,calc(100vw - 24px));line-height:1.45}#prompt{position:fixed;z-index:6;left:50%;bottom:22px;transform:translateX(-50%);display:none;white-space:nowrap}#cross{position:fixed;z-index:4;left:50%;top:50%;width:9px;height:9px;border:1px solid #fff9;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+button{border:0;border-radius:10px;background:#1689bb;color:white;font-weight:800;padding:11px 16px;font-size:14px;cursor:pointer;touch-action:manipulation}button:active{filter:brightness(1.2);transform:scale(.97)}#mapBtn{position:fixed;z-index:7;right:12px;top:82px}#mapMini{position:fixed;z-index:5;right:12px;top:132px;width:154px;height:185px;border-radius:10px;border:1px solid #b5d7e755;background:#142b38dd}
+#start{position:fixed;z-index:20;inset:0;display:grid;place-items:center;padding:18px;background:linear-gradient(135deg,#071521ee,#102e42ee)}#start .panel{max-width:560px;padding:25px}h1{margin:0 0 12px;font-size:clamp(25px,5vw,38px)}.muted{color:#b4cad7}#fullMap{display:none;position:fixed;z-index:30;inset:3vh 3vw;background:#102333f5;border:1px solid #b5d7e755;border-radius:16px;padding:12px;flex-direction:column}#fullMap.open{display:flex}#mapLarge{width:100%;height:100%;min-height:0;flex:1}
+#mobile{display:none;position:fixed;z-index:10;inset:0;pointer-events:none}#stick{position:absolute;left:16px;bottom:20px;width:124px;height:124px;border-radius:50%;border:2px solid #d5ecfa99;background:#102c40cc;pointer-events:auto;touch-action:none}#knob{position:absolute;left:34px;top:34px;width:52px;height:52px;border-radius:50%;background:#76c9ed;border:2px solid white;pointer-events:none}#buttons{position:absolute;right:14px;bottom:18px;display:grid;grid-template-columns:repeat(2,60px);gap:8px;pointer-events:auto}#buttons button{width:60px;height:60px;border-radius:50%;padding:0;font-size:11px;background:#12425ddd;border:1px solid #b8e4f477;user-select:none;-webkit-user-select:none}#hint{position:fixed;z-index:5;left:50%;top:57%;transform:translateX(-50%);font-size:11px;color:#ffffffbb;pointer-events:none}
+@media(max-width:720px){#mobile{display:block}#stats{font-size:11px;gap:6px}#hud .panel{padding:7px 9px}#taskbox{bottom:158px;font-size:12px;padding:8px 10px}#mapMini{width:110px;height:132px;top:122px;right:8px}#mapBtn{top:78px;right:8px;padding:8px 11px}#prompt{bottom:154px;max-width:85vw;white-space:normal;text-align:center}#buttons{grid-template-columns:repeat(2,54px)}#buttons button{width:54px;height:54px}#stick{width:112px;height:112px}#knob{left:29px;top:29px}}
+</style></head><body>
+<canvas id="view"></canvas>
+<div id="hud"><div class="panel"><b>ДЕПО 3D</b><div class="muted" style="font-size:11px">Учебная железнодорожная лаборатория</div></div><div class="panel" id="stats"><span>Очки: <b id="score">0</b></span><span>Осмотрено: <b id="progress">0/3</b></span></div></div>
+<canvas id="mapMini" width="300" height="360"></canvas><button id="mapBtn">Карта</button>
+<div id="taskbox" class="panel"><b>Задание</b><div id="task">Осмотри учебную площадку и найди три объекта.</div><div class="muted" id="hintText">Подойди к объекту и нажми E.</div></div><div id="prompt" class="panel"></div><div id="cross"></div><div id="hint">WASD — движение · мышь / свайп — обзор</div>
+<div id="mobile"><div id="stick"><div id="knob"></div></div><div id="buttons"><button id="act">E<br>ДЕЙСТВИЕ</button><button id="run">БЕГ</button><button id="up">ВПЕРЁД</button><button id="down">НАЗАД</button><button id="left">◀</button><button id="right">▶</button></div></div>
+<div id="fullMap"><div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:8px"><b>ПЛАН УЧЕБНОГО ДЕПО</b><button id="closeMap">Закрыть ✕</button></div><canvas id="mapLarge" width="900" height="1000"></canvas><div class="muted" style="font-size:12px;padding-top:7px">Зелёный — игрок · Синий — поезд · Жёлтый — точки осмотра · Север сверху</div></div>
+<div id="start"><div class="panel"><h1>ДЕПО 3D — ПАТРУЛЬ</h1><p>Исследуй учебное депо, осмотри электричку и оборудование. Три охранных робота патрулируют пешеходные зоны. На ограждённой площадке можно проверить демонстрационный пантограф.</p><p class="muted">Это безопасная учебная площадка: пути и служебные зоны недоступны. Игра работает автономно, без загрузки внешних библиотек.</p><button id="startBtn">Начать игру</button></div></div>
 <script>
-window.__pwgReady=false;window.__pwgStartRequested=false;
-document.getElementById("start").addEventListener("click",()=>{window.__pwgStartRequested=true;if(window.__pwgReady)document.getElementById("startScreen").style.display="none";else document.getElementById("start").textContent="Загрузка 3D-сцены…"});
-window.addEventListener("error",()=>{const b=document.getElementById("start");if(b&&!window.__pwgReady)b.textContent="Ошибка загрузки — обнови страницу"});
-window.addEventListener("unhandledrejection",()=>{const b=document.getElementById("start");if(b&&!window.__pwgReady)b.textContent="Ошибка загрузки — обнови страницу"});
-</script>
-<script type="module">
-import * as THREE from 'three';
-const root=document.querySelector('#game'), scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9bbdce);scene.fog=new THREE.Fog(0x9bbdce,45,115);
-const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,180);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.domElement.style.touchAction='none';renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe8f7ff,0x59636a,2));
-const sun=new THREE.DirectionalLight(0xffefcf,2.4);sun.position.set(-18,28,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35;scene.add(sun);
-const material=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const concrete=material(0x778185),steel=material(0x48545b,.35,.8),blue=material(0x17658e,.45,.2),glassMat=material(0x9bd6e8,.25,.1),dark=material(0x1b252b),white=material(0xe7ebeb),yellow=material(0xf0c34c),rubber=material(0x24282b),red=material(0xc64c43);
-function box(w,h,d,m,x,y,z,p=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
-function rod(a,b,color=0xcbd5d9,r=.06,p=scene){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),v=B.clone().sub(A),o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,v.length(),12),material(color,.4,.55));o.position.copy(A.add(B).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());o.castShadow=true;p.add(o);return o}
-function cylinder(r,h,m,x,y,z,p=scene){const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,20),m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o}
-// Floor, inspection hall and rail track.
-box(150,.5,150,concrete,0,-.35,0);
-for(let x=-28;x<=28;x+=7){box(.18,10,75,material(0x68777d),x,4,-24);box(.2,.25,75,white,x,8.8,-24)}
-box(70,.45,1.2,material(0x969b96),0,8,-24);
-for(const x of [-2.4,2.4])box(.18,.22,90,steel,x,.04,-20);
-for(let z=-62;z<22;z+=2.5)box(6,.16,.35,material(0x665c50),0,-.05,z);
-box(70,.35,9,material(0x59666c),0,.1,5);
-for(let x=-30;x<=30;x+=3)box(.15,.55,.15,yellow,x,.45,9);
-// Stationary electric train.
-const train=new THREE.Group();scene.add(train);train.position.set(0,0,-13);
-box(5.2,2.65,32,blue,0,2.2,0,train);box(5.23,.22,31,white,0,3.55,0,train);box(5.25,.25,31,dark,0,.9,0,train);
-for(let z=-14;z<=14;z+=4){box(.035,1.05,3,glassMat,2.615,2.35,z,train);box(.035,1.05,3,glassMat,-2.615,2.35,z,train)}
-for(const z of [-11,11])for(const x of [-1.7,1.7]){const w=cylinder(.68,.35,rubber,x,.72,z,train);w.rotation.z=Math.PI/2;const h=cylinder(.24,.38,steel,x,.72,z,train);h.rotation.z=Math.PI/2}
-for(const z of [-16.3,16.3]){box(3.2,1.8,.18,white,0,2.25,z,train);box(2.6,.15,.1,red,0,1.25,z,train)}
-// Cab glazing, destination panels, doors, roof equipment and detailed bogies.
-for(const end of [-1,1]){
- const z=end*16.42;
- box(2.15,1.05,.08,glassMat,0,2.7,z,train);
- box(2.3,.16,.12,dark,0,3.28,z+(end*.05),train);
- for(const x of [-1.65,1.65]){box(.32,.2,.1,yellow,x,1.72,z,train);box(.32,.18,.1,red,x,1.38,z,train)}
- box(1.05,.22,.1,dark,0,1.95,z,train);
+(()=>{'use strict';
+const canvas=document.getElementById('view'),ctx=canvas.getContext('2d',{alpha:false});
+const $=s=>document.querySelector(s);let W=innerWidth,H=innerHeight,dpr=1,started=false,last=0,score=0,done=new Set(),keys={},yaw=0,pitch=-.12,selected=false,angle=0,vel=0,axisX=0,axisY=0,run=false,look=null,stickId=null;
+const player={x:0,z:13};const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const bots=[{x:-18,z:1,route:[[-18,1],[-18,-20],[-8,-20],[-8,1]],i:0},{x:18,z:1,route:[[18,1],[18,-22],[8,-22],[8,1]],i:0},{x:0,z:5,route:[[0,5],[0,-4],[12,-4],[12,5]],i:0}];
+const targets=[{id:'pant',x:7,z:4,label:'Демонстрационный пантограф',text:'Пантограф выбран. Удерживай ← или →, чтобы наклонять модель.'},{id:'glass',x:-8,z:-4,label:'Защитное стекло',text:'Защитное стекло осмотрено: панель и рама целы.'},{id:'lever',x:8,z:-7,label:'Учебный рычаг',text:'Учебный рычаг проверен и переключён.'}];
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+function project(x,y,z){let dx=x-player.x,dz=z-player.z,sy=Math.sin(yaw),cy=Math.cos(yaw),xx=dx*cy-dz*sy,zz=dx*sy+dz*cy;let yy=y-1.65;let cp=Math.cos(pitch),sp=Math.sin(pitch),Y=yy*cp-zz*sp,Z=yy*sp+zz*cp;if(Z<.25)return null;let f=Math.min(W,H)*.92;return {x:W/2+xx*f/Z,y:H*.53-Y*f/Z,z:Z}}
+function poly(points,color,stroke){const p=points.map(v=>project(v[0],v[1],v[2]));if(p.some(v=>!v))return;ctx.beginPath();ctx.moveTo(p[0].x,p[0].y);for(let i=1;i<p.length;i++)ctx.lineTo(p[i].x,p[i].y);ctx.closePath();ctx.fillStyle=color;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}}
+function line(a,b,color,width=1){let p=project(...a),q=project(...b);if(!p||!q)return;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
+function rect3(x,y,z,w,h,d,color){poly([[x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y+h,z-d/2],[x-w/2,y+h,z-d/2]],color);poly([[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x+w/2,y+h,z+d/2],[x+w/2,y+h,z-d/2]],shade(color,.75));poly([[x-w/2,y+h,z-d/2],[x+w/2,y+h,z-d/2],[x+w/2,y+h,z+d/2],[x-w/2,y+h,z+d/2]],shade(color,1.18))}
+function shade(hex,k){let n=parseInt(hex.slice(1),16),r=clamp(((n>>16)&255)*k,0,255),g=clamp(((n>>8)&255)*k,0,255),b=clamp((n&255)*k,0,255);return '#'+[r,g,b].map(v=>Math.round(v).toString(16).padStart(2,'0')).join('')}
+function drawWorld(){const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#83b4cb');sky.addColorStop(.52,'#d0d5c9');sky.addColorStop(1,'#394d51');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+poly([[-55,-.2,-70],[55,-.2,-70],[55,-.2,45],[-55,-.2,45]],'#596b6b');
+for(let x=-45;x<=45;x+=5)line([x,-.18,-65],[x,-.18,35],'#718080',1);
+for(let z=-60;z<=30;z+=5)line([-45,-.18,z],[45,-.18,z],'#718080',1);
+poly([[-5,0,-62],[5,0,-62],[5,0,28],[-5,0,28]],'#4b5557');
+for(let z=-62;z<28;z+=2.2)poly([[-5,0,z],[-5,0,z+.18],[5,0,z+.18],[5,0,z]],'#877b68');
+for(let x of [-2.4,2.4])line([x,.13,-64],[x,.13,30],'#c4cbd0',.09);
+poly([[-30,0,0],[-5,0,0],[-5,0,13],[-30,0,13]],'#79898b');poly([[5,0,0],[30,0,0],[30,0,13],[5,0,13]],'#79898b');
+for(let x=-30;x<=30;x+=3){line([x,.03,10],[x,.03,10.5],'#f4c84e',3)}
+// workshop shell and beams
+for(let x=-32;x<=32;x+=8){rect3(x,0,-31,.32,9,.32,'#63757c');line([x,9,-31],[x,13,-31],'#b5c5c8',2);line([x,13,-31],[x+4,9,-31],'#aabcc0',1)}
+poly([[-34,12,-38],[34,12,-38],[28,14,-28],[-28,14,-28]],'#647d87');
+for(let x=-28;x<=28;x+=7)line([x,0,-28],[x,10,-28],'#9fb2b7',2);
+for(let z=-25;z<=10;z+=7){line([-30,0,z],[-30,8,z],'#8b9fa4',2);line([30,0,z],[30,8,z],'#8b9fa4',2)}
+// stationary electric train, car body and cab
+rect3(0,.35,-14,5.5,2.55,34,'#12658f');
+poly([[-2.75,2.9,-31],[2.75,2.9,-31],[2.35,3.35,-31],[-2.35,3.35,-31]],'#e5eceb');
+for(let z=-29;z<=0;z+=4){poly([[-2.79,1.45,z],[ -2.79,2.5,z],[-2.79,2.5,z+2.3],[-2.79,1.45,z+2.3]],'#a7dce9');poly([[2.79,1.45,z],[2.79,2.5,z],[2.79,2.5,z+2.3],[2.79,1.45,z+2.3]],'#a7dce9')}
+poly([[-2.77,.75,2],[2.77,.75,2],[2.77,1.2,2],[-2.77,1.2,2]],'#d7e1e3');
+rect3(0,2.95,-14,1.2,.35,30,'#dce4e5');
+// end cab
+poly([[-2.75,.4,3],[2.75,.4,3],[2.75,2.9,3],[-2.75,2.9,3]],'#14577b');poly([[-2.25,1.75,3.02],[2.25,1.75,3.02],[1.8,2.65,3.02],[-1.8,2.65,3.02]],'#9bd9e9');
+for(let x of [-1.7,1.7]){let p=project(x,.55,4);if(p){ctx.beginPath();ctx.arc(p.x,p.y,Math.max(3,Math.min(14,100/p.z)),0,Math.PI*2);ctx.fillStyle='#252b2e';ctx.fill();ctx.strokeStyle='#a7b3b7';ctx.stroke()}}
+for(let z=-27;z<3;z+=9){line([-2.9,.45,z],[2.9,.45,z],'#263b45',3)}
+// overhead demo pantograph
+line([-1,3.2,-10],[-.65,4.35,-10],'#e8c34d',3);line([-.65,4.35,-10],[.65,4.35,-10],'#e8c34d',3);line([.65,4.35,-10],[1,3.2,-10],'#e8c34d',3);line([-.8,4.4,-10],[.8,4.4,-10],'#eaf0f0',3);
+// service inspection objects on pedestrian apron
+rect3(7,0,4,.9,1.3,.7,'#e1b548');line([6.7,1.3,4],[7,2.15,4],'#e8c54c',3);line([7,2.15,4],[7.3,1.3,4],'#e8c54c',3);
+rect3(-8,0,-4,1.2,1.5,.18,'#2d8aa4');poly([[-8.5,1,-4.12],[-7.5,1,-4.12],[-7.5,1.4,-4.12],[-8.5,1.4,-4.12]],'#b9e8f4');
+rect3(8,0,-7,.35,1.1,.35,'#c5c9c4');line([8,1,-7],[8.65,1.4,-7],'#e2b94d',4);
+for(const b of bots)drawBot(b.x,b.z);
+for(const t of targets){let p=project(t.x,2.6,t.z);if(p){ctx.fillStyle='#f6d46b';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText('◆',p.x,p.y)}}
 }
-for(const side of [-1,1]){
- for(const z of [-8,-2,4,10]){box(.08,1.7,.95,material(0x12516f),side*2.67,2.25,z,train);box(.09,.08,.72,steel,side*2.72,3.15,z,train);box(.09,.08,.72,steel,side*2.72,1.35,z,train)}
- for(const z of [-11,0,11]){box(.12,1.8,.12,white,side*2.69,2.25,z,train)}
-}
-for(const z of [-9,8]){box(3.2,.35,2.2,steel,0,3.85,z,train);box(2.5,.18,1.7,dark,0,4.1,z,train)}
-for(const z of [-10,10]){for(const x of [-1.55,1.55]){box(.85,.45,2.3,dark,x,.45,z,train);for(const off of [-.65,.65]){const wheel=cylinder(.48,.28,rubber,x,.48,z+off,train);wheel.rotation.z=Math.PI/2;const hub=cylinder(.2,.3,steel,x,.48,z+off,train);hub.rotation.z=Math.PI/2}}}
-box(5.1,.12,31,steel,0,3.7,0,train);
-// Articulated display pantograph with visible hinges and spring return.
-const pant=new THREE.Group();train.add(pant);pant.position.set(0,3.75,-2);
-box(2.8,.18,2,dark,0,0,0,pant);
-const left=new THREE.Group(),right=new THREE.Group();left.position.set(-.85,.1,0);right.position.set(.85,.1,0);pant.add(left,right);
-rod([0,0,0],[0,1.65,0],0xd4dce0,.09,left);rod([0,0,0],[0,1.65,0],0xd4dce0,.09,right);
-rod([-.85,.1,0],[.85,1.85,0],0xaab8c0,.055,pant);rod([.85,.1,0],[-.85,1.85,0],0xaab8c0,.055,pant);
-const top=box(2.5,.13,.22,steel,0,1.75,0,pant);
-for(const x of [-.9,-.45,.45,.9])cylinder(.13,.42,material(0x455b63),x,-.3,0,pant);
-const glow=new THREE.PointLight(0x70d6ff,0,5);glow.position.set(0,2,0);pant.add(glow);
-// Bellows assembly is shown beside the marked inspection pad.
-const bellows=new THREE.Group();scene.add(bellows);bellows.position.set(7,1.6,-13);
-box(3.5,2.7,1.4,dark,0,0,0,bellows);
-for(let x=-1.45;x<=1.46;x+=.28)box(.08,2.55,.13,material(0x46525a),x,0,.78,bellows);
-box(3.8,.18,1.8,yellow,0,-1.5,0,bellows);box(.18,3,.18,yellow,-2,0,0,bellows);box(.18,3,.18,yellow,2,0,0,bellows);
-// Laminated safety glass on a sturdy frame.
-const glassFrame=new THREE.Group();scene.add(glassFrame);glassFrame.position.set(-8,2.3,-5);
-box(3.8,3.3,.22,dark,0,0,0,glassFrame);
-const glass=new THREE.Mesh(new THREE.PlaneGeometry(3.35,2.85),new THREE.MeshPhysicalMaterial({color:0x9ee6f5,transparent:true,opacity:.42,roughness:.08,metalness:.1}));glass.position.z=.13;glassFrame.add(glass);
-for(const x of [-1.7,1.7])box(.12,3.1,.24,yellow,x,0,.05,glassFrame);
-// Oversized hand-operated training lever.
-const lever=new THREE.Group();scene.add(lever);lever.position.set(-5,.6,3);cylinder(.55,.25,dark,0,0,0,lever);
-rod([0,0,0],[0,1.35,0],0xe1e6e8,.11,lever);const knob=cylinder(.18,.28,red,0,1.35,0,lever);knob.rotation.x=Math.PI/2;
-// Depot props and lights.
-for(const x of [-18,18]){box(1,5,1,dark,x,2.5,-1);box(1.7,.3,.8,yellow,x,5.1,-1);const l=new THREE.PointLight(0xffe6b3,18,16);l.position.set(x,5,-1);scene.add(l)}
-box(4,2.4,1.2,material(0x42545d),-14,1.2,3);box(3,2.2,.3,material(0x244a5c),14,1.1,2);
-// Detailed depot roof, trusses, work lights and pedestrian safety markings.
-const roofMat=material(0x53636b,.72,.25),beamMat=material(0x34434b,.42,.55);
-for(let z=-49;z<=12;z+=10){box(66,.42,.5,roofMat,0,10.2,z);for(const x of [-29,-20,-10,0,10,20,29])rod([x,8.8,z],[0,10.2,z],0x52636a,.11);}
-for(let z=-53;z<=10;z+=6){const lamp=new THREE.PointLight(0xffe6bd,10,18);lamp.position.set(0,8.6,z);scene.add(lamp);box(1.25,.12,.42,material(0xffedc5,.3),0,8.5,z);}
-for(const x of [-6.2,6.2])for(let z=-29;z<=3;z+=4){box(.16,.55,.16,yellow,x,.28,z);box(.3,.08,.28,dark,x,.57,z);}
-for(let z=-30;z<=2;z+=4)box(.14,.08,.65,yellow,5.7,.06,z);
-// Player camera.
-const player={pos:new THREE.Vector3(0,1.7,10),yaw:0,pitch:0},keys={};let locked=false,selected='pant',score=0,done=new Set(),angle=0,velocity=0,leverOn=false;
-// Autonomous, non-violent depot security patrols.
-const guards=[];
-const guardMat=material(0x233d58,.65),vestMat=material(0xe7b83f,.7),faceMat=material(0xb9cbd2,.45,.2);
-function makeGuard(x,z,route){
- const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
- box(.72,1.05,.42,guardMat,0,1.05,0,g);box(.78,.28,.46,vestMat,0,1.25,0,g);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.27,16,12),faceMat);head.position.set(0,1.82,0);head.castShadow=true;g.add(head);
- box(.48,.12,.3,dark,0,1.9,-.03,g);
- for(const sx of [-.23,.23]){rod([sx,1.45,0],[sx*1.35,.72,0],0x30495b,.09,g);rod([sx*.7,.72,0],[sx*.7,.18,0],0x30495b,.11,g)}
- const beacon=new THREE.PointLight(0x63c9ff,.5,3);beacon.position.set(0,2.2,0);g.add(beacon);guards.push({group:g,route,index:0,speed:1.05,beacon});
-}
-makeGuard(-9,8,[[-9,8],[-9,-1],[-15,-1],[-15,8]]);makeGuard(9,8,[[9,8],[9,-1],[15,-1],[15,8]]);makeGuard(0,15,[[0,15],[-7,15],[-7,10],[7,10],[7,15]]);
-const alertEl=document.createElement('div');alertEl.className='panel';alertEl.style.cssText='position:fixed;left:50%;top:76px;transform:translateX(-50%);display:none;z-index:20;border-color:#e7b83f;color:#ffe7a2;font-weight:700;text-align:center;max-width:90vw';alertEl.textContent='ОХРАНА: оставайся на пешеходной платформе';document.body.appendChild(alertEl);
-function updateGuards(dt){
- let restricted=false;
- if(player.pos.z>-32&&player.pos.z<4&&Math.abs(player.pos.x)<4.4){player.pos.x=player.pos.x<0?-4.4:4.4;restricted=true;}
- for(const guard of guards){const target=guard.route[guard.index],dx=target[0]-guard.group.position.x,dz=target[1]-guard.group.position.z,len=Math.hypot(dx,dz);
- if(len<.22)guard.index=(guard.index+1)%guard.route.length;else{guard.group.position.x+=dx/len*guard.speed*dt;guard.group.position.z+=dz/len*guard.speed*dt;guard.group.rotation.y=Math.atan2(dx,dz)}
- const d=Math.hypot(player.pos.x-guard.group.position.x,player.pos.z-guard.group.position.z);guard.beacon.intensity=d<6?2.4:.35;
- }
- alertEl.style.display=restricted?'block':'none';
-}
-const prompt=document.querySelector('#prompt'),task=document.querySelector('#task'),hint=document.querySelector('#hint');
-function updateScore(){document.querySelector('#score').textContent=score;document.querySelector('#progress').textContent=done.size+'/3'}
-function finish(id,msg){if(!done.has(id)){done.add(id);score+=100;updateScore()}task.textContent=msg}
-function targets(){return [{id:'pant',obj:pant,range:5,text:'Пантограф — E: выбрать управление'},{id:'bellows',obj:bellows,range:5,text:'Межвагонный переход — E: осмотреть'},{id:'glass',obj:glassFrame,range:5,text:'Защитное стекло — E: проверить'},{id:'lever',obj:lever,range:4,text:'Учебный рычаг — E: повернуть'}]}
-function nearest(){let found=null,best=Infinity;for(const t of targets()){const p=new THREE.Vector3();t.obj.getWorldPosition(p);const d=p.distanceTo(camera.position);if(d<t.range&&d<best){best=d;found=t}}return found}
-function interact(){const t=nearest();if(!t)return;if(t.id==='pant'){selected='pant';finish('pant','Пантограф выбран. Удерживай ← или →, чтобы раскачивать модель; отпусти — пружины вернут её к центру.');hint.textContent='Демонстрационная механика с ограниченным ходом.'}
-else if(t.id==='bellows'){finish('bellows','Межвагонный переход осмотрен с безопасной платформы. Защитный кожух на месте.');hint.textContent='Задание выполнено.'}
-else if(t.id==='glass'){finish('glass','Защитное стекло проверено: рама закреплена, панель цела.');hint.textContent='Задание выполнено.'}
-else if(t.id==='lever'){leverOn=!leverOn;lever.rotation.z=leverOn?.55:0;finish('lever','Учебный рычаг переключён.');hint.textContent='Рычаг можно переключать повторно.'}}
-renderer.domElement.addEventListener('click',()=>{if(!locked&&document.querySelector('#startScreen').style.display==='none')renderer.domElement.requestPointerLock()});
-document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
-document.addEventListener('mousemove',e=>{if(locked){player.yaw-=e.movementX*.0022;player.pitch=THREE.MathUtils.clamp(player.pitch-e.movementY*.0018,-1.1,1.1)}});
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='Escape'&&locked)document.exitPointerLock()});
-document.addEventListener('keyup',e=>keys[e.code]=false);
-document.querySelector('#start').onclick=()=>{document.querySelector('#startScreen').style.display='none';if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock()};
-// Touch controls: virtual stick, look drag, and large action buttons.
-const stick=document.querySelector('#mobileStick'),knob=document.querySelector('#stickKnob');let stickId=null,lookId=null,lastX=0,lastY=0,axisX=0,axisY=0;
-function stickMove(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,lim=r.width*.34,len=Math.hypot(dx,dy),k=len>lim?lim/len:1;axisX=dx*k/lim;axisY=dy*k/lim;knob.style.transform=`translate(${dx*k}px,${dy*k}px)`}
-stick.addEventListener('pointerdown',e=>{e.preventDefault();stickId=e.pointerId;try{stick.setPointerCapture(stickId)}catch(_){}stickMove(e)});
-stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)stickMove(e)});
-function resetStick(){stickId=null;axisX=axisY=0;knob.style.transform='translate(0,0)'}
-stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);window.addEventListener('pointerup',resetStick);window.addEventListener('blur',resetStick);
-renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!fullMap.classList.contains('open')){lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(lookId)}});
-renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId===lookId){player.yaw-=(e.clientX-lastX)*.006;player.pitch=THREE.MathUtils.clamp(player.pitch-(e.clientY-lastY)*.005,-1.1,1.1);lastX=e.clientX;lastY=e.clientY}});
-renderer.domElement.addEventListener('pointerup',e=>{if(e.pointerId===lookId)lookId=null});renderer.domElement.addEventListener('pointercancel',()=>lookId=null);
-function holdButton(id,code){const b=document.querySelector(id);const release=()=>{keys[code]=false};b.addEventListener('pointerdown',e=>{e.preventDefault();keys[code]=true;try{b.setPointerCapture(e.pointerId)}catch(_){}});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,release);window.addEventListener('pointerup',release);window.addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{if(document.hidden)release()});b.addEventListener('contextmenu',e=>e.preventDefault())}
-holdButton('#btnRun','ShiftLeft');holdButton('#btnUp','KeyW');holdButton('#btnDown','KeyS');holdButton('#btnLeft','ArrowLeft');holdButton('#btnRight','ArrowRight');
-const interactButton=document.querySelector('#btnInteract');interactButton.addEventListener('pointerdown',e=>{e.preventDefault();interact()});interactButton.addEventListener('click',e=>{e.preventDefault();if(!('PointerEvent' in window))interact()});
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-const clock=new THREE.Clock();
-const mapCanvas=document.querySelector('#mapCanvas'),fullMapCanvas=document.querySelector('#fullMapCanvas');
-function drawMapOn(canvas){
- const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height,px=x=>(x+35)/70*w,pz=z=>(z+65)/85*h;
- c.clearRect(0,0,w,h);c.fillStyle='#253b45';c.fillRect(0,0,w,h);
- c.fillStyle='#52636a';c.fillRect(px(-30),pz(-57),w*60/70,h*70/85);
- // Yard apron and marked pedestrian paths.
- c.fillStyle='#687a80';c.fillRect(px(-5),pz(0),w*10/70,h*9/85);
- c.strokeStyle='#9fb0b4';c.lineWidth=Math.max(2,w/300);c.setLineDash([w/90,w/90]);
- c.beginPath();c.moveTo(px(-13),pz(17));c.lineTo(px(-13),pz(-57));c.lineTo(px(12),pz(-57));c.lineTo(px(12),pz(17));c.stroke();c.setLineDash([]);
- // Tracks, sleepers and train body.
- c.strokeStyle='#d0d7d9';c.lineWidth=Math.max(3,w/180);
- for(const x of [-2.4,2.4]){c.beginPath();c.moveTo(px(x),pz(-62));c.lineTo(px(x),pz(18));c.stroke()}
- c.strokeStyle='#8c9698';c.lineWidth=Math.max(1,w/500);
- for(let z=-62;z<18;z+=2.5){c.beginPath();c.moveTo(px(-3),pz(z));c.lineTo(px(3),pz(z));c.stroke()}
- c.fillStyle='#1685b8';c.fillRect(px(-2.6),pz(-29),w*5.2/70,h*32/85);c.strokeStyle='#b9e8f7';c.lineWidth=2;c.strokeRect(px(-2.6),pz(-29),w*5.2/70,h*32/85);
- // Building, platform, workshop equipment and inspection markers.
- c.fillStyle='#7d8c8f';c.fillRect(px(-30),pz(-57),w*60/70,h*3/85);c.fillRect(px(-30),pz(8),w*60/70,h*5/85);
- for(const m of [{x:0,z:-15},{x:7,z:-13},{x:-8,z:-5},{x:-5,z:3}]){const x=px(m.x),y=pz(m.z),r=Math.max(5,w/65);c.fillStyle='#f0c34c';c.beginPath();c.moveTo(x,y-r);c.lineTo(x+r,y);c.lineTo(x,y+r);c.lineTo(x-r,y);c.closePath();c.fill()}
- const x=px(player.pos.x),y=pz(player.pos.z),dx=-Math.sin(player.yaw),dy=-Math.cos(player.yaw);
- c.fillStyle='#65edb1';c.beginPath();c.arc(x,y,Math.max(6,w/55),0,Math.PI*2);c.fill();c.strokeStyle='#eafff5';c.lineWidth=Math.max(2,w/300);c.beginPath();c.moveTo(x,y);c.lineTo(x+dx*w/22,y+dy*w/22);c.stroke();
- c.fillStyle='#d7e5e9';c.font=`bold ${Math.max(12,w/32)}px system-ui`;c.fillText('СЕВЕР ↑',w*.025,h*.025+Math.max(12,w/32));
- c.font=`${Math.max(10,w/45)}px system-ui`;c.fillText('УЧЕБНОЕ ДЕПО',px(-29),pz(15));
-}
-function drawMap(){drawMapOn(mapCanvas);if(document.querySelector('#fullMap').classList.contains('open'))drawMapOn(fullMapCanvas)}
-const fullMap=document.querySelector('#fullMap');
-document.querySelector('#mapPanel').onclick=()=>fullMap.classList.add('open');
-document.querySelector('#mapToggle').onclick=()=>fullMap.classList.add('open');
-document.querySelector('#closeMap').onclick=()=>fullMap.classList.remove('open');
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
-const forward=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw)),right=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw)),move=new THREE.Vector3();
-if(keys.KeyW||axisY<-.18)move.add(forward);if(keys.KeyS||axisY>.18)move.sub(forward);if(keys.KeyD||axisX>.18)move.add(right);if(keys.KeyA||axisX<-.18)move.sub(right);
-if(move.lengthSq())player.pos.add(move.normalize().multiplyScalar((keys.ShiftLeft?8:5)*dt));
-player.pos.x=THREE.MathUtils.clamp(player.pos.x,-31,31);player.pos.z=THREE.MathUtils.clamp(player.pos.z,-62,18);
-updateGuards(dt);camera.position.copy(player.pos);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
-if(selected==='pant'){if(keys.ArrowLeft)velocity-=1.7*dt;if(keys.ArrowRight)velocity+=1.7*dt}
-velocity+=(-angle*5.2-velocity*2.1)*dt;angle=THREE.MathUtils.clamp(angle+velocity*dt,-.48,.48);pant.rotation.z=angle;left.rotation.z=-angle*.8;right.rotation.z=angle*.8;top.position.y=1.75+Math.abs(angle)*.12;glow.intensity=Math.abs(angle)*1.5;
-const t=nearest();prompt.style.display=t?'block':'none';if(t)prompt.textContent=t.text;if(!locked&&matchMedia('(pointer:fine)').matches){}
-drawMap();renderer.render(scene,camera)}
-animate();
-window.__pwgReady=true;if(window.__pwgStartRequested)document.querySelector('#startScreen').style.display='none';
-</script>
-</body></html>
+function drawBot(x,z){rect3(x,.1,z,.62,1.25,.48,'#d5a84c');rect3(x,1.35,z,.48,.42,.42,'#263f4c');let p=project(x,1.55,z);if(p){ctx.fillStyle='#ff5a4f';ctx.beginPath();ctx.arc(p.x,p.y,Math.max(2,Math.min(6,24/p.z)),0,7);ctx.fill()}}
+function nearest(){let best=null,dist=4.8;for(const t of targets){let d=Math.hypot(player.x-t.x,player.z-t.z);if(d<dist){dist=d;best=t}}return best}
+function interact(){let t=nearest();if(!t)return;if(t.id==='pant'){selected=true;$('#task').textContent='Пантограф выбран. Удерживай ◀ или ▶, чтобы наклонять модель.'}else{done.add(t.id);score=done.size*100;$('#score').textContent=score;$('#progress').textContent=done.size+'/3';$('#task').textContent=t.text}$('#hintText').textContent='Осмотр выполняется на безопасной учебной площадке.'}
+function update(dt){let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);f-=axisY;s+=axisX;let l=Math.hypot(f,s);if(l>1){f/=l;s/=l}let speed=run||keys.ShiftLeft?9:5;player.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt;player.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;player.x=clamp(player.x,-28,28);player.z=clamp(player.z,-1,22);
+for(const b of bots){let p=b.route[b.i],dx=p[0]-b.x,dz=p[1]-b.z,d=Math.hypot(dx,dz);if(d<.3)b.i=(b.i+1)%b.route.length;else{b.x+=dx/d*.9*dt;b.z+=dz/d*.9*dt}}
+if(selected){if(keys.ArrowLeft)vel-=2*dt;if(keys.ArrowRight)vel+=2*dt}vel+=(-angle*5-vel*2)*dt;angle=clamp(angle+vel*dt,-.45,.45);
+let t=nearest();$('#prompt').style.display=t?'block':'none';if(t)$('#prompt').textContent=t.label+' · E';}
+function drawMap(c){let w=c.width,h=c.height,g=c.getContext('2d');g.fillStyle='#1b3543';g.fillRect(0,0,w,h);let px=x=>(x+35)/70*w,pz=z=>(z+65)/90*h;g.fillStyle='#667b7d';g.fillRect(px(-5),pz(-62),w*10/70,h*90/90);g.strokeStyle='#d2dadd';g.lineWidth=Math.max(2,w/180);for(let x of [-2.4,2.4]){g.beginPath();g.moveTo(px(x),pz(-64));g.lineTo(px(x),pz(28));g.stroke()}g.fillStyle='#1685b8';g.fillRect(px(-2.8),pz(-31),w*5.6/70,h*34/90);g.fillStyle='#e5c25c';for(let t of targets){g.beginPath();g.arc(px(t.x),pz(t.z),Math.max(5,w/55),0,7);g.fill()}for(let b of bots){g.fillStyle='#f27d54';g.beginPath();g.arc(px(b.x),pz(b.z),Math.max(4,w/70),0,7);g.fill()}let x=px(player.x),y=pz(player.z);g.fillStyle='#61edb3';g.beginPath();g.arc(x,y,Math.max(7,w/40),0,7);g.fill();g.strokeStyle='white';g.beginPath();g.moveTo(x,y);g.lineTo(x-Math.sin(yaw)*w/15,y-Math.cos(yaw)*w/15);g.stroke();g.fillStyle='white';g.font='bold '+Math.max(12,w/25)+'px system-ui';g.fillText('СЕВЕР ↑',8,20)}
+function frame(ts){if(!started)return;let dt=Math.min((ts-last)/1000||0,.04);last=ts;update(dt);drawWorld();drawMap($('#mapMini'));if($('#fullMap').classList.contains('open'))drawMap($('#mapLarge'));requestAnimationFrame(frame)}
+$('#startBtn').addEventListener('click',()=>{$('#start').style.display='none';started=true;last=performance.now();requestAnimationFrame(frame)});
+function key(e,down){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys[e.code]=down;if(down&&e.code==='KeyE'&&started)interact()}addEventListener('keydown',e=>key(e,true));addEventListener('keyup',e=>key(e,false));addEventListener('blur',()=>{keys={};axisX=axisY=0;run=false});
+canvas.addEventListener('click',()=>{if(started&&matchMedia('(pointer:fine)').matches)canvas.requestPointerLock?.()});document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas){yaw-=e.movementX*.002;pitch=clamp(pitch-e.movementY*.0015,-.65,.45)}});
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){look=e.pointerId;canvas.setPointerCapture?.(look);canvas.dataset.x=e.clientX;canvas.dataset.y=e.clientY}});canvas.addEventListener('pointermove',e=>{if(look===e.pointerId){yaw-=(e.clientX-Number(canvas.dataset.x))*.006;pitch=clamp(pitch-(e.clientY-Number(canvas.dataset.y))*.004,-.65,.45);canvas.dataset.x=e.clientX;canvas.dataset.y=e.clientY}});for(let ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,()=>look=null);
+const stick=$('#stick'),knob=$('#knob');stick.addEventListener('pointerdown',e=>{e.preventDefault();stickId=e.pointerId;stick.setPointerCapture?.(stickId);moveStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e)});function moveStick(e){let r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,lim=r.width*.34,k=Math.min(1,lim/Math.max(1,Math.hypot(dx,dy)));axisX=dx*k/lim;axisY=dy*k/lim;knob.style.transform='translate('+dx*k+'px,'+dy*k+'px)'}function resetStick(){stickId=null;axisX=axisY=0;knob.style.transform='translate(0,0)'}for(let ev of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(ev,resetStick);addEventListener('pointerup',resetStick);
+function hold(id,code,fn){let b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();if(fn)fn(true);else keys[code]=true;b.setPointerCapture?.(e.pointerId)});let off=()=>{if(fn)fn(false);else keys[code]=false};for(let ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,off);addEventListener('pointerup',off)}
+hold('#up','KeyW');hold('#down','KeyS');hold('#left','ArrowLeft');hold('#right','ArrowRight');hold('#run','',v=>run=v);$('#act').addEventListener('click',interact);
+$('#mapBtn').addEventListener('click',()=>$('#fullMap').classList.add('open'));$('#mapMini').addEventListener('click',()=>$('#fullMap').classList.add('open'));$('#closeMap').addEventListener('click',()=>$('#fullMap').classList.remove('open'));
+})();
+</script></body></html>
