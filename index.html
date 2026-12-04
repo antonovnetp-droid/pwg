@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Депо 3D — железнодорожная лаборатория</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#101b25;color:#eef6fa;font:15px system-ui,Arial}#game{position:fixed;inset:0}
+#hud{position:fixed;inset:14px 14px auto;display:flex;justify-content:space-between;gap:10px;pointer-events:none}
+.panel{background:#102332df;border:1px solid #8bb0c044;border-radius:12px;padding:10px 14px;backdrop-filter:blur(8px);box-shadow:0 8px 26px #0005}
+#stats{display:flex;gap:15px;flex-wrap:wrap}.muted{color:#b8cbd6}
+#objective{position:fixed;left:14px;bottom:14px;max-width:380px;line-height:1.45}
+#prompt{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:none;white-space:nowrap}
+#cross{position:fixed;left:50%;top:50%;width:9px;height:9px;border:1px solid #fff9;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+#controls{position:fixed;right:14px;bottom:14px;font-size:12px;line-height:1.65;color:#c5d8e2}
+#startScreen{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#07131dcc}
+#startScreen .panel{max-width:570px;padding:25px}button{border:0;border-radius:8px;padding:11px 17px;background:#218fc3;color:white;font-weight:800;cursor:pointer}
+button:hover{background:#39a9df}
+@media(max-width:720px){#controls{display:none}#stats{font-size:12px}#objective{max-width:calc(100vw - 28px)}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div class="panel"><b>ДЕПО 3D</b><div class="muted">Железнодорожная лаборатория</div></div>
+ <div class="panel" id="stats"><span>Очки: <b id="score">0</b></span><span>Задания: <b id="progress">0/3</b></span></div>
+</div>
+<div id="cross"></div>
+<div id="objective" class="panel"><b>Задание</b><div id="task">Осмотри учебную площадку и найди три интерактивных объекта.</div><div class="muted" id="hint">Подойди к объекту и нажми E.</div></div>
+<div id="prompt" class="panel"></div>
+<div id="controls" class="panel"><b>Управление</b><br>WASD — движение · мышь — обзор<br>E — взаимодействие · Shift — быстрее<br>Когда выбран пантограф: ← / → — раскачивание<br>Esc — освободить мышь</div>
+<div id="startScreen"><div class="panel"><h1>ДЕПО 3D</h1><p>Исследуй трёхмерное учебное депо, осмотри электричку, межвагонный переход и защитное стекло. На ограждённой площадке можно управлять демонстрационным пантографом и наблюдать его пружинную механику.</p><p class="muted">Игровая сцена — безопасная лаборатория. Все интерактивные объекты доступны с платформы.</p><button id="start">Начать игру</button></div></div>
+<script type="module">
+import * as THREE from 'three';
+const root=document.querySelector('#game'), scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9bbdce);scene.fog=new THREE.Fog(0x9bbdce,45,115);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,180);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe8f7ff,0x59636a,2));
+const sun=new THREE.DirectionalLight(0xffefcf,2.4);sun.position.set(-18,28,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35;scene.add(sun);
+const material=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const concrete=material(0x778185),steel=material(0x48545b,.35,.8),blue=material(0x17658e,.45,.2),glassMat=material(0x9bd6e8,.25,.1),dark=material(0x1b252b),white=material(0xe7ebeb),yellow=material(0xf0c34c),rubber=material(0x24282b),red=material(0xc64c43);
+function box(w,h,d,m,x,y,z,p=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
+function rod(a,b,color=0xcbd5d9,r=.06,p=scene){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),v=B.clone().sub(A),o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,v.length(),12),material(color,.4,.55));o.position.copy(A.add(B).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());o.castShadow=true;p.add(o);return o}
+function cylinder(r,h,m,x,y,z,p=scene){const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,20),m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o}
+// Floor, inspection hall and rail track.
+box(150,.5,150,concrete,0,-.35,0);
+for(let x=-28;x<=28;x+=7){box(.18,10,75,material(0x68777d),x,4,-24);box(.2,.25,75,white,x,8.8,-24)}
+box(70,.45,1.2,material(0x969b96),0,8,-24);
+for(const x of [-2.4,2.4])box(.18,.22,90,steel,x,.04,-20);
+for(let z=-62;z<22;z+=2.5)box(6,.16,.35,material(0x665c50),0,-.05,z);
+box(70,.35,9,material(0x59666c),0,.1,5);
+for(let x=-30;x<=30;x+=3)box(.15,.55,.15,yellow,x,.45,9);
+// Stationary electric train.
+const train=new THREE.Group();scene.add(train);train.position.set(0,0,-13);
+box(5.2,2.65,32,blue,0,2.2,0,train);box(5.23,.22,31,white,0,3.55,0,train);box(5.25,.25,31,dark,0,.9,0,train);
+for(let z=-14;z<=14;z+=4){box(.035,1.05,3,glassMat,2.615,2.35,z,train);box(.035,1.05,3,glassMat,-2.615,2.35,z,train)}
+for(const z of [-11,11])for(const x of [-1.7,1.7]){const w=cylinder(.68,.35,rubber,x,.72,z,train);w.rotation.z=Math.PI/2;const h=cylinder(.24,.38,steel,x,.72,z,train);h.rotation.z=Math.PI/2}
+for(const z of [-16.3,16.3]){box(3.2,1.8,.18,white,0,2.25,z,train);box(2.6,.15,.1,red,0,1.25,z,train)}
+// Articulated display pantograph with visible hinges and spring return.
+const pant=new THREE.Group();train.add(pant);pant.position.set(0,3.75,-2);
+box(2.8,.18,2,dark,0,0,0,pant);
+const left=new THREE.Group(),right=new THREE.Group();left.position.set(-.85,.1,0);right.position.set(.85,.1,0);pant.add(left,right);
+rod([0,0,0],[0,1.65,0],0xd4dce0,.09,left);rod([0,0,0],[0,1.65,0],0xd4dce0,.09,right);
+rod([-.85,.1,0],[.85,1.85,0],0xaab8c0,.055,pant);rod([.85,.1,0],[-.85,1.85,0],0xaab8c0,.055,pant);
+const top=box(2.5,.13,.22,steel,0,1.75,0,pant);
+for(const x of [-.9,-.45,.45,.9])cylinder(.13,.42,material(0x455b63),x,-.3,0,pant);
+const glow=new THREE.PointLight(0x70d6ff,0,5);glow.position.set(0,2,0);pant.add(glow);
+// Bellows assembly is shown beside the marked inspection pad.
+const bellows=new THREE.Group();scene.add(bellows);bellows.position.set(7,1.6,-13);
+box(3.5,2.7,1.4,dark,0,0,0,bellows);
+for(let x=-1.45;x<=1.46;x+=.28)box(.08,2.55,.13,material(0x46525a),x,0,.78,bellows);
+box(3.8,.18,1.8,yellow,0,-1.5,0,bellows);box(.18,3,.18,yellow,-2,0,0,bellows);box(.18,3,.18,yellow,2,0,0,bellows);
+// Laminated safety glass on a sturdy frame.
+const glassFrame=new THREE.Group();scene.add(glassFrame);glassFrame.position.set(-8,2.3,-5);
+box(3.8,3.3,.22,dark,0,0,0,glassFrame);
+const glass=new THREE.Mesh(new THREE.PlaneGeometry(3.35,2.85),new THREE.MeshPhysicalMaterial({color:0x9ee6f5,transparent:true,opacity:.42,roughness:.08,metalness:.1}));glass.position.z=.13;glassFrame.add(glass);
+for(const x of [-1.7,1.7])box(.12,3.1,.24,yellow,x,0,.05,glassFrame);
+// Oversized hand-operated training lever.
+const lever=new THREE.Group();scene.add(lever);lever.position.set(-5,.6,3);cylinder(.55,.25,dark,0,0,0,lever);
+rod([0,0,0],[0,1.35,0],0xe1e6e8,.11,lever);const knob=cylinder(.18,.28,red,0,1.35,0,lever);knob.rotation.x=Math.PI/2;
+// Depot props and lights.
+for(const x of [-18,18]){box(1,5,1,dark,x,2.5,-1);box(1.7,.3,.8,yellow,x,5.1,-1);const l=new THREE.PointLight(0xffe6b3,18,16);l.position.set(x,5,-1);scene.add(l)}
+box(4,2.4,1.2,material(0x42545d),-14,1.2,3);box(3,2.2,.3,material(0x244a5c),14,1.1,2);
+// Player camera.
+const player={pos:new THREE.Vector3(0,1.7,10),yaw:0,pitch:0},keys={};let locked=false,selected='pant',score=0,done=new Set(),angle=0,velocity=0,leverOn=false;
+const prompt=document.querySelector('#prompt'),task=document.querySelector('#task'),hint=document.querySelector('#hint');
+function updateScore(){document.querySelector('#score').textContent=score;document.querySelector('#progress').textContent=done.size+'/3'}
+function finish(id,msg){if(!done.has(id)){done.add(id);score+=100;updateScore()}task.textContent=msg}
+function targets(){return [{id:'pant',obj:pant,range:5,text:'Пантограф — E: выбрать управление'},{id:'bellows',obj:bellows,range:5,text:'Межвагонный переход — E: осмотреть'},{id:'glass',obj:glassFrame,range:5,text:'Защитное стекло — E: проверить'},{id:'lever',obj:lever,range:4,text:'Учебный рычаг — E: повернуть'}]}
+function nearest(){let found=null,best=Infinity;for(const t of targets()){const p=new THREE.Vector3();t.obj.getWorldPosition(p);const d=p.distanceTo(camera.position);if(d<t.range&&d<best){best=d;found=t}}return found}
+function interact(){const t=nearest();if(!t)return;if(t.id==='pant'){selected='pant';finish('pant','Пантограф выбран. Удерживай ← или →, чтобы раскачивать модель; отпусти — пружины вернут её к центру.');hint.textContent='Демонстрационная механика с ограниченным ходом.'}
+else if(t.id==='bellows'){finish('bellows','Межвагонный переход осмотрен с безопасной платформы. Защитный кожух на месте.');hint.textContent='Задание выполнено.'}
+else if(t.id==='glass'){finish('glass','Защитное стекло проверено: рама закреплена, панель цела.');hint.textContent='Задание выполнено.'}
+else if(t.id==='lever'){leverOn=!leverOn;lever.rotation.z=leverOn?.55:0;finish('lever','Учебный рычаг переключён.');hint.textContent='Рычаг можно переключать повторно.'}}
+renderer.domElement.addEventListener('click',()=>{if(!locked&&document.querySelector('#startScreen').style.display==='none')renderer.domElement.requestPointerLock()});
+document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
+document.addEventListener('mousemove',e=>{if(locked){player.yaw-=e.movementX*.0022;player.pitch=THREE.MathUtils.clamp(player.pitch-e.movementY*.0018,-1.1,1.1)}});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='Escape'&&locked)document.exitPointerLock()});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+document.querySelector('#start').onclick=()=>{document.querySelector('#startScreen').style.display='none';renderer.domElement.requestPointerLock()};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+const forward=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw)),right=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw)),move=new THREE.Vector3();
+if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);
+if(move.lengthSq())player.pos.add(move.normalize().multiplyScalar((keys.ShiftLeft?8:5)*dt));
+player.pos.x=THREE.MathUtils.clamp(player.pos.x,-31,31);player.pos.z=THREE.MathUtils.clamp(player.pos.z,-62,18);
+camera.position.copy(player.pos);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+if(selected==='pant'){if(keys.ArrowLeft)velocity-=1.7*dt;if(keys.ArrowRight)velocity+=1.7*dt}
+velocity+=(-angle*5.2-velocity*2.1)*dt;angle=THREE.MathUtils.clamp(angle+velocity*dt,-.48,.48);pant.rotation.z=angle;left.rotation.z=-angle*.8;right.rotation.z=angle*.8;top.position.y=1.75+Math.abs(angle)*.12;glow.intensity=Math.abs(angle)*1.5;
+const t=nearest();prompt.style.display=t?'block':'none';if(t)prompt.textContent=t.text;
+renderer.render(scene,camera)}
+animate();
+</script>
+</body></html>
