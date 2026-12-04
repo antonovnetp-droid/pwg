@@ -111,7 +111,9 @@ function drawMap(c){
  g.fillStyle='#f3f7fa';g.textAlign='right';g.font='bold '+Math.max(12,unit*1.25)+'px system-ui';g.fillText('N ↑',w-10,Math.max(18,unit*1.8));
  g.textAlign='left';g.font=Math.max(9,unit*.85)+'px system-ui';g.fillStyle='#d9e8ed';g.fillText('ПУТИ — ДОСТУП ЗАКРЫТ',8,h-9);
 }
-drawMap($('#mapMini'));\nif(navigator.maxTouchPoints>0||('ontouchstart' in window))$('#mobile').style.display='block';\nfunction frame(ts){if(!started)return;let dt=Math.min((ts-last)/1000||0,.04);last=ts;update(dt);drawWorld();drawMap($('#mapMini'));if($('#fullMap').classList.contains('open'))drawMap($('#mapLarge'));requestAnimationFrame(frame)}
+drawMap($('#mapMini'));
+if(navigator.maxTouchPoints>0||('ontouchstart' in window))$('#mobile').style.display='block';
+function frame(ts){if(!started)return;let dt=Math.min((ts-last)/1000||0,.04);last=ts;update(dt);drawWorld();drawMap($('#mapMini'));if($('#fullMap').classList.contains('open'))drawMap($('#mapLarge'));requestAnimationFrame(frame)}
 $('#startBtn').addEventListener('click',()=>{$('#start').style.display='none';started=true;last=performance.now();requestAnimationFrame(frame)});
 function key(e,down){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys[e.code]=down;if(down&&e.code==='KeyE'&&started)interact()}addEventListener('keydown',e=>key(e,true));addEventListener('keyup',e=>key(e,false));addEventListener('blur',()=>{keys={};axisX=axisY=0;run=false});
 canvas.addEventListener('click',()=>{if(started&&matchMedia('(pointer:fine)').matches)canvas.requestPointerLock?.()});document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas){yaw-=e.movementX*.002;pitch=clamp(pitch-e.movementY*.0015,-.65,.45)}});
