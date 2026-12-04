@@ -36,7 +36,7 @@ button:hover{background:#39a9df}
 <div id="objective" class="panel"><b>Задание</b><div id="task">Осмотри учебную площадку и найди три интерактивных объекта.</div><div class="muted" id="hint">Подойди к объекту и нажми E.</div></div>
 <div id="prompt" class="panel"></div>
 <div id="controls" class="panel"><b>Управление</b><br>WASD — движение · мышь — обзор<br>E — взаимодействие · Shift — быстрее<br>Когда выбран пантограф: ← / → — раскачивание<br>Esc — освободить мышь</div>
-<div id="startScreen"><div class="panel"><h1>ДЕПО 3D</h1><p>Исследуй трёхмерное учебное депо, осмотри электричку, межвагонный переход и защитное стекло. На ограждённой площадке можно управлять демонстрационным пантографом и наблюдать его пружинную механику.</p><p class="muted">Игровая сцена — безопасная лаборатория. Все интерактивные объекты доступны с платформы.</p><button id="start">Начать игру</button></div></div>
+<div id="startScreen"><div class="panel"><h1>ДЕПО 3D — ПАТРУЛЬ</h1><p>Исследуй детализированное учебное депо, осмотри электричку и оборудование. Автономные охранные боты патрулируют пешеходные зоны и следят за безопасными границами. На ограждённой площадке можно управлять демонстрационным пантографом и наблюдать его пружинную механику.</p><p class="muted">Игровая сцена — безопасная лаборатория: доступ к путям и служебной зоне заблокирован. Пантограф работает только как демонстрационная модель.</p><button id="start">Начать игру</button></div></div>
 <script type="module">
 import * as THREE from 'three';
 const root=document.querySelector('#game'), scene=new THREE.Scene();
@@ -104,8 +104,36 @@ rod([0,0,0],[0,1.35,0],0xe1e6e8,.11,lever);const knob=cylinder(.18,.28,red,0,1.3
 // Depot props and lights.
 for(const x of [-18,18]){box(1,5,1,dark,x,2.5,-1);box(1.7,.3,.8,yellow,x,5.1,-1);const l=new THREE.PointLight(0xffe6b3,18,16);l.position.set(x,5,-1);scene.add(l)}
 box(4,2.4,1.2,material(0x42545d),-14,1.2,3);box(3,2.2,.3,material(0x244a5c),14,1.1,2);
+// Detailed depot roof, trusses, work lights and pedestrian safety markings.
+const roofMat=material(0x53636b,.72,.25),beamMat=material(0x34434b,.42,.55);
+for(let z=-49;z<=12;z+=10){box(66,.42,.5,roofMat,0,10.2,z);for(const x of [-29,-20,-10,0,10,20,29])rod([x,8.8,z],[0,10.2,z],0x52636a,.11);}
+for(let z=-53;z<=10;z+=6){const lamp=new THREE.PointLight(0xffe6bd,10,18);lamp.position.set(0,8.6,z);scene.add(lamp);box(1.25,.12,.42,material(0xffedc5,.3),0,8.5,z);}
+for(const x of [-6.2,6.2])for(let z=-29;z<=3;z+=4){box(.16,.55,.16,yellow,x,.28,z);box(.3,.08,.28,dark,x,.57,z);}
+for(let z=-30;z<=2;z+=4)box(.14,.08,.65,yellow,5.7,.06,z);
 // Player camera.
 const player={pos:new THREE.Vector3(0,1.7,10),yaw:0,pitch:0},keys={};let locked=false,selected='pant',score=0,done=new Set(),angle=0,velocity=0,leverOn=false;
+// Autonomous, non-violent depot security patrols.
+const guards=[];
+const guardMat=material(0x233d58,.65),vestMat=material(0xe7b83f,.7),faceMat=material(0xb9cbd2,.45,.2);
+function makeGuard(x,z,route){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ box(.72,1.05,.42,guardMat,0,1.05,0,g);box(.78,.28,.46,vestMat,0,1.25,0,g);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.27,16,12),faceMat);head.position.set(0,1.82,0);head.castShadow=true;g.add(head);
+ box(.48,.12,.3,dark,0,1.9,-.03,g);
+ for(const sx of [-.23,.23]){rod([sx,1.45,0],[sx*1.35,.72,0],0x30495b,.09,g);rod([sx*.7,.72,0],[sx*.7,.18,0],0x30495b,.11,g)}
+ const beacon=new THREE.PointLight(0x63c9ff,.5,3);beacon.position.set(0,2.2,0);g.add(beacon);guards.push({group:g,route,index:0,speed:1.05,beacon});
+}
+makeGuard(-9,8,[[-9,8],[-9,-1],[-15,-1],[-15,8]]);makeGuard(9,8,[[9,8],[9,-1],[15,-1],[15,8]]);makeGuard(0,15,[[0,15],[-7,15],[-7,10],[7,10],[7,15]]);
+const alertEl=document.createElement('div');alertEl.className='panel';alertEl.style.cssText='position:fixed;left:50%;top:76px;transform:translateX(-50%);display:none;z-index:20;border-color:#e7b83f;color:#ffe7a2;font-weight:700;text-align:center;max-width:90vw';alertEl.textContent='ОХРАНА: оставайся на пешеходной платформе';document.body.appendChild(alertEl);
+function updateGuards(dt){
+ let restricted=false;
+ if(player.pos.z>-32&&player.pos.z<4&&Math.abs(player.pos.x)<4.4){player.pos.x=player.pos.x<0?-4.4:4.4;restricted=true;}
+ for(const guard of guards){const target=guard.route[guard.index],dx=target[0]-guard.group.position.x,dz=target[1]-guard.group.position.z,len=Math.hypot(dx,dz);
+ if(len<.22)guard.index=(guard.index+1)%guard.route.length;else{guard.group.position.x+=dx/len*guard.speed*dt;guard.group.position.z+=dz/len*guard.speed*dt;guard.group.rotation.y=Math.atan2(dx,dz)}
+ const d=Math.hypot(player.pos.x-guard.group.position.x,player.pos.z-guard.group.position.z);guard.beacon.intensity=d<6?2.4:.35;
+ }
+ alertEl.style.display=restricted?'block':'none';
+}
 const prompt=document.querySelector('#prompt'),task=document.querySelector('#task'),hint=document.querySelector('#hint');
 function updateScore(){document.querySelector('#score').textContent=score;document.querySelector('#progress').textContent=done.size+'/3'}
 function finish(id,msg){if(!done.has(id)){done.add(id);score+=100;updateScore()}task.textContent=msg}
@@ -169,7 +197,7 @@ const forward=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw)),r
 if(keys.KeyW||axisY<-.18)move.add(forward);if(keys.KeyS||axisY>.18)move.sub(forward);if(keys.KeyD||axisX>.18)move.add(right);if(keys.KeyA||axisX<-.18)move.sub(right);
 if(move.lengthSq())player.pos.add(move.normalize().multiplyScalar((keys.ShiftLeft?8:5)*dt));
 player.pos.x=THREE.MathUtils.clamp(player.pos.x,-31,31);player.pos.z=THREE.MathUtils.clamp(player.pos.z,-62,18);
-camera.position.copy(player.pos);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+updateGuards(dt);camera.position.copy(player.pos);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
 if(selected==='pant'){if(keys.ArrowLeft)velocity-=1.7*dt;if(keys.ArrowRight)velocity+=1.7*dt}
 velocity+=(-angle*5.2-velocity*2.1)*dt;angle=THREE.MathUtils.clamp(angle+velocity*dt,-.48,.48);pant.rotation.z=angle;left.rotation.z=-angle*.8;right.rotation.z=angle*.8;top.position.y=1.75+Math.abs(angle)*.12;glow.intensity=Math.abs(angle)*1.5;
 const t=nearest();prompt.style.display=t?'block':'none';if(t)prompt.textContent=t.text;if(!locked&&matchMedia('(pointer:fine)').matches){}
