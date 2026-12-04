@@ -37,6 +37,12 @@ button:hover{background:#39a9df}
 <div id="prompt" class="panel"></div>
 <div id="controls" class="panel"><b>Управление</b><br>WASD — движение · мышь — обзор<br>E — взаимодействие · Shift — быстрее<br>Когда выбран пантограф: ← / → — раскачивание<br>Esc — освободить мышь</div>
 <div id="startScreen"><div class="panel"><h1>ДЕПО 3D — ПАТРУЛЬ</h1><p>Исследуй детализированное учебное депо, осмотри электричку и оборудование. Автономные охранные боты патрулируют пешеходные зоны и следят за безопасными границами. На ограждённой площадке можно управлять демонстрационным пантографом и наблюдать его пружинную механику.</p><p class="muted">Игровая сцена — безопасная лаборатория: доступ к путям и служебной зоне заблокирован. Пантограф работает только как демонстрационная модель.</p><button id="start">Начать игру</button></div></div>
+<script>
+window.__pwgReady=false;window.__pwgStartRequested=false;
+document.getElementById("start").addEventListener("click",()=>{window.__pwgStartRequested=true;if(window.__pwgReady)document.getElementById("startScreen").style.display="none";else document.getElementById("start").textContent="Загрузка 3D-сцены…"});
+window.addEventListener("error",()=>{const b=document.getElementById("start");if(b&&!window.__pwgReady)b.textContent="Ошибка загрузки — обнови страницу"});
+window.addEventListener("unhandledrejection",()=>{const b=document.getElementById("start");if(b&&!window.__pwgReady)b.textContent="Ошибка загрузки — обнови страницу"});
+</script>
 <script type="module">
 import * as THREE from 'three';
 const root=document.querySelector('#game'), scene=new THREE.Scene();
@@ -203,5 +209,6 @@ velocity+=(-angle*5.2-velocity*2.1)*dt;angle=THREE.MathUtils.clamp(angle+velocit
 const t=nearest();prompt.style.display=t?'block':'none';if(t)prompt.textContent=t.text;if(!locked&&matchMedia('(pointer:fine)').matches){}
 drawMap();renderer.render(scene,camera)}
 animate();
+window.__pwgReady=true;if(window.__pwgStartRequested)document.querySelector('#startScreen').style.display='none';
 </script>
 </body></html>
