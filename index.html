@@ -13,6 +13,10 @@
 #prompt{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:none;white-space:nowrap}
 #cross{position:fixed;left:50%;top:50%;width:9px;height:9px;border:1px solid #fff9;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
 #controls{position:fixed;right:14px;bottom:14px;font-size:12px;line-height:1.65;color:#c5d8e2}
+#mapPanel{position:fixed;right:14px;top:92px;width:210px;padding:9px;background:#102332df;border:1px solid #8bb0c044;border-radius:12px;backdrop-filter:blur(8px);box-shadow:0 8px 26px #0005}
+#mapCanvas{display:block;width:100%;height:auto;border-radius:7px;background:#263b45}
+#mapLegend{font-size:10px;color:#c5d8e2;line-height:1.6;margin-top:5px}
+@media(max-width:720px){#mapPanel{top:105px;right:8px;width:145px;padding:6px}#mapLegend{font-size:9px}}
 #startScreen{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#07131dcc}
 #startScreen .panel{max-width:570px;padding:25px}button{border:0;border-radius:8px;padding:11px 17px;background:#218fc3;color:white;font-weight:800;cursor:pointer}
 button:hover{background:#39a9df}
@@ -27,6 +31,7 @@ button:hover{background:#39a9df}
  <div class="panel" id="stats"><span>Очки: <b id="score">0</b></span><span>Задания: <b id="progress">0/3</b></span></div>
 </div>
 <div id="cross"></div>
+<div id="mapPanel"><b style="font-size:12px">КАРТА ДЕПО</b><canvas id="mapCanvas" width="360" height="420"></canvas><div id="mapLegend">● Ты　▬ Поезд<br>◆ Объекты осмотра</div></div>
 <div id="objective" class="panel"><b>Задание</b><div id="task">Осмотри учебную площадку и найди три интерактивных объекта.</div><div class="muted" id="hint">Подойди к объекту и нажми E.</div></div>
 <div id="prompt" class="panel"></div>
 <div id="controls" class="panel"><b>Управление</b><br>WASD — движение · мышь — обзор<br>E — взаимодействие · Shift — быстрее<br>Когда выбран пантограф: ← / → — раскачивание<br>Esc — освободить мышь</div>
@@ -102,6 +107,25 @@ document.addEventListener('keyup',e=>keys[e.code]=false);
 document.querySelector('#start').onclick=()=>{document.querySelector('#startScreen').style.display='none';renderer.domElement.requestPointerLock()};
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 const clock=new THREE.Clock();
+const mapCanvas=document.querySelector('#mapCanvas'),mapCtx=mapCanvas.getContext('2d');
+function mapPoint(x,z){return {x:(x+35)/70*mapCanvas.width,y:(z+65)/85*mapCanvas.height}}
+function drawMap(){
+ const c=mapCtx,w=mapCanvas.width,h=mapCanvas.height;c.clearRect(0,0,w,h);
+ c.fillStyle='#314a54';c.fillRect(0,0,w,h);
+ c.fillStyle='#52636a';c.fillRect(mapPoint(-30,-57).x,mapPoint(-30,-57).y,w*60/70,h*70/85);
+ c.fillStyle='#687a80';c.fillRect(mapPoint(-5,0).x,mapPoint(-5,0).y,w*10/70,h*9/85);
+ c.strokeStyle='#c2cbd0';c.lineWidth=3;
+ for(const x of [-2.4,2.4]){const p=mapPoint(x,-62),q=mapPoint(x,18);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(q.x,q.y);c.stroke()}
+ c.strokeStyle='#8c9698';c.lineWidth=1;
+ for(let z=-62;z<18;z+=2.5){const p=mapPoint(-3,z),q=mapPoint(3,z);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(q.x,q.y);c.stroke()}
+ const tr=mapPoint(-2.6,-29);c.fillStyle='#1685b8';c.fillRect(tr.x,tr.y,w*5.2/70,h*32/85);
+ c.strokeStyle='#b9e8f7';c.lineWidth=2;c.strokeRect(tr.x,tr.y,w*5.2/70,h*32/85);
+ for(const m of [{x:0,z:-15},{x:7,z:-13},{x:-8,z:-5},{x:-5,z:3}]){const p=mapPoint(m.x,m.z);c.fillStyle='#f0c34c';c.beginPath();c.moveTo(p.x,p.y-7);c.lineTo(p.x+7,p.y);c.lineTo(p.x,p.y+7);c.lineTo(p.x-7,p.y);c.closePath();c.fill()}
+ const p=mapPoint(player.pos.x,player.pos.z),dx=-Math.sin(player.yaw),dy=-Math.cos(player.yaw);
+ c.fillStyle='#65edb1';c.beginPath();c.arc(p.x,p.y,7,0,Math.PI*2);c.fill();
+ c.strokeStyle='#eafff5';c.lineWidth=2;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+dx*18,p.y+dy*18);c.stroke();
+ c.fillStyle='#d7e5e9';c.font='11px system-ui';c.fillText('СЕВЕР ↑',8,15);
+}
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
 const forward=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw)),right=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw)),move=new THREE.Vector3();
 if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);
@@ -111,7 +135,7 @@ camera.position.copy(player.pos);camera.rotation.order='YXZ';camera.rotation.y=p
 if(selected==='pant'){if(keys.ArrowLeft)velocity-=1.7*dt;if(keys.ArrowRight)velocity+=1.7*dt}
 velocity+=(-angle*5.2-velocity*2.1)*dt;angle=THREE.MathUtils.clamp(angle+velocity*dt,-.48,.48);pant.rotation.z=angle;left.rotation.z=-angle*.8;right.rotation.z=angle*.8;top.position.y=1.75+Math.abs(angle)*.12;glow.intensity=Math.abs(angle)*1.5;
 const t=nearest();prompt.style.display=t?'block':'none';if(t)prompt.textContent=t.text;
-renderer.render(scene,camera)}
+drawMap();renderer.render(scene,camera)}
 animate();
 </script>
 </body></html>
