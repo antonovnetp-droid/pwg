@@ -21,6 +21,7 @@
 #startScreen .panel{max-width:570px;padding:25px}button{border:0;border-radius:8px;padding:11px 17px;background:#218fc3;color:white;font-weight:800;cursor:pointer}
 button:hover{background:#39a9df}
 @media(max-width:720px){#controls{display:none}#stats{font-size:12px}#objective{max-width:calc(100vw - 28px)}}
+#mapPanel{cursor:pointer}#fullMap{position:fixed;inset:5vh 5vw;z-index:20;display:none;padding:14px;background:#102332f5;border:1px solid #9bbdce66;border-radius:16px;box-shadow:0 16px 60px #000b}#fullMap.open{display:flex;flex-direction:column}#fullMap canvas{width:100%;height:100%;min-height:0;object-fit:contain;background:#263b45;border-radius:9px;touch-action:pan-y}#mapTop{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px}#mobileControls{display:none}#mobileStick{position:fixed;left:18px;bottom:24px;width:132px;height:132px;border-radius:50%;background:#10233299;border:2px solid #d5e8f055;z-index:12;touch-action:none}#stickKnob{position:absolute;width:52px;height:52px;left:38px;top:38px;border-radius:50%;background:#7ec9e8cc;border:2px solid #e8f8ff;box-shadow:0 3px 12px #0008}#mobileButtons{position:fixed;right:16px;bottom:24px;display:grid;grid-template-columns:repeat(2,64px);gap:10px;z-index:12}#mobileButtons button{width:64px;height:64px;border-radius:50%;padding:0;background:#123d56e8;border:2px solid #c8e8f077;box-shadow:0 4px 12px #0007;font-size:12px;touch-action:none;user-select:none}#mobileButtons button:active{background:#218fc3;transform:scale(.96)}#mapToggle{position:fixed;right:14px;top:76px;z-index:11;padding:9px 13px}#lookHint{position:fixed;left:50%;top:58%;transform:translateX(-50%);font-size:11px;color:#fff9;pointer-events:none;display:none}@media(max-width:720px){#mobileControls{display:block}#controls{display:none}#mapPanel{top:105px;right:8px;width:112px;padding:5px}#mapLegend{display:none}#mapToggle{top:70px;right:8px;padding:7px 10px;font-size:11px}#objective{bottom:170px;max-width:calc(100vw - 28px);font-size:12px;padding:8px 10px}#hud{inset:8px 8px auto}#hud .panel{padding:7px 9px}#hud .muted{font-size:10px}#stats{gap:7px;font-size:10px}#prompt{bottom:165px;font-size:12px;max-width:80vw;white-space:normal;text-align:center}#fullMap{inset:3vh 3vw;padding:9px}#mobileStick{width:116px;height:116px}#stickKnob{left:32px;top:32px}#mobileButtons{grid-template-columns:repeat(2,58px);gap:8px}#mobileButtons button{width:58px;height:58px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
@@ -31,7 +32,7 @@ button:hover{background:#39a9df}
  <div class="panel" id="stats"><span>Очки: <b id="score">0</b></span><span>Задания: <b id="progress">0/3</b></span></div>
 </div>
 <div id="cross"></div>
-<div id="mapPanel"><b style="font-size:12px">КАРТА ДЕПО</b><canvas id="mapCanvas" width="360" height="420"></canvas><div id="mapLegend">● Ты　▬ Поезд<br>◆ Объекты осмотра</div></div>
+<div id="mapPanel" title="Открыть полную карту"><b style="font-size:12px">КАРТА</b><canvas id="mapCanvas" width="360" height="420"></canvas><div id="mapLegend">● Ты　▬ Поезд<br>◆ Объекты осмотра</div></div><button id="mapToggle">Карта</button><div id="fullMap"><div id="mapTop"><b>ПЛАН ДЕПО</b><button id="closeMap">Закрыть ✕</button></div><canvas id="fullMapCanvas" width="900" height="1000"></canvas><div class="muted" style="font-size:12px;padding-top:7px">Зелёный — игрок · Синий — поезд · Жёлтый — точки осмотра · Север сверху</div></div><div id="mobileControls"><div id="mobileStick"><div id="stickKnob"></div></div><div id="mobileButtons"><button id="btnInteract">E<br>ДЕЙСТВИЕ</button><button id="btnRun">БЕГ</button><button id="btnUp">ВПЕРЁД</button><button id="btnDown">НАЗАД</button></div></div>
 <div id="objective" class="panel"><b>Задание</b><div id="task">Осмотри учебную площадку и найди три интерактивных объекта.</div><div class="muted" id="hint">Подойди к объекту и нажми E.</div></div>
 <div id="prompt" class="panel"></div>
 <div id="controls" class="panel"><b>Управление</b><br>WASD — движение · мышь — обзор<br>E — взаимодействие · Shift — быстрее<br>Когда выбран пантограф: ← / → — раскачивание<br>Esc — освободить мышь</div>
@@ -63,6 +64,21 @@ box(5.2,2.65,32,blue,0,2.2,0,train);box(5.23,.22,31,white,0,3.55,0,train);box(5.
 for(let z=-14;z<=14;z+=4){box(.035,1.05,3,glassMat,2.615,2.35,z,train);box(.035,1.05,3,glassMat,-2.615,2.35,z,train)}
 for(const z of [-11,11])for(const x of [-1.7,1.7]){const w=cylinder(.68,.35,rubber,x,.72,z,train);w.rotation.z=Math.PI/2;const h=cylinder(.24,.38,steel,x,.72,z,train);h.rotation.z=Math.PI/2}
 for(const z of [-16.3,16.3]){box(3.2,1.8,.18,white,0,2.25,z,train);box(2.6,.15,.1,red,0,1.25,z,train)}
+// Cab glazing, destination panels, doors, roof equipment and detailed bogies.
+for(const end of [-1,1]){
+ const z=end*16.42;
+ box(2.15,1.05,.08,glassMat,0,2.7,z,train);
+ box(2.3,.16,.12,dark,0,3.28,z+(end*.05),train);
+ for(const x of [-1.65,1.65]){box(.32,.2,.1,yellow,x,1.72,z,train);box(.32,.18,.1,red,x,1.38,z,train)}
+ box(1.05,.22,.1,dark,0,1.95,z,train);
+}
+for(const side of [-1,1]){
+ for(const z of [-8,-2,4,10]){box(.08,1.7,.95,material(0x12516f),side*2.67,2.25,z,train);box(.09,.08,.72,steel,side*2.72,3.15,z,train);box(.09,.08,.72,steel,side*2.72,1.35,z,train)}
+ for(const z of [-11,0,11]){box(.12,1.8,.12,white,side*2.69,2.25,z,train)}
+}
+for(const z of [-9,8]){box(3.2,.35,2.2,steel,0,3.85,z,train);box(2.5,.18,1.7,dark,0,4.1,z,train)}
+for(const z of [-10,10]){for(const x of [-1.55,1.55]){box(.85,.45,2.3,dark,x,.45,z,train);for(const off of [-.65,.65]){const wheel=cylinder(.48,.28,rubber,x,.48,z+off,train);wheel.rotation.z=Math.PI/2;const hub=cylinder(.2,.3,steel,x,.48,z+off,train);hub.rotation.z=Math.PI/2}}}
+box(5.1,.12,31,steel,0,3.7,0,train);
 // Articulated display pantograph with visible hinges and spring return.
 const pant=new THREE.Group();train.add(pant);pant.position.set(0,3.75,-2);
 box(2.8,.18,2,dark,0,0,0,pant);
@@ -104,37 +120,59 @@ document.addEventListener('pointerlockchange',()=>locked=document.pointerLockEle
 document.addEventListener('mousemove',e=>{if(locked){player.yaw-=e.movementX*.0022;player.pitch=THREE.MathUtils.clamp(player.pitch-e.movementY*.0018,-1.1,1.1)}});
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='Escape'&&locked)document.exitPointerLock()});
 document.addEventListener('keyup',e=>keys[e.code]=false);
-document.querySelector('#start').onclick=()=>{document.querySelector('#startScreen').style.display='none';renderer.domElement.requestPointerLock()};
+document.querySelector('#start').onclick=()=>{document.querySelector('#startScreen').style.display='none';if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock()};
+// Touch controls: virtual stick, look drag, and large action buttons.
+const stick=document.querySelector('#mobileStick'),knob=document.querySelector('#stickKnob');let stickId=null,lookId=null,lastX=0,lastY=0,axisX=0,axisY=0;
+function stickMove(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,lim=r.width*.34,len=Math.hypot(dx,dy),k=len>lim?lim/len:1;axisX=dx*k/lim;axisY=dy*k/lim;knob.style.transform=`translate(${dx*k}px,${dy*k}px)`}
+stick.addEventListener('pointerdown',e=>{e.preventDefault();stickId=e.pointerId;stick.setPointerCapture(stickId);stickMove(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)stickMove(e)});
+function resetStick(){stickId=null;axisX=axisY=0;knob.style.transform='translate(0,0)'}
+stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!fullMap.classList.contains('open')){lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(lookId)}});
+renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId===lookId){player.yaw-=(e.clientX-lastX)*.006;player.pitch=THREE.MathUtils.clamp(player.pitch-(e.clientY-lastY)*.005,-1.1,1.1);lastX=e.clientX;lastY=e.clientY}});
+renderer.domElement.addEventListener('pointerup',e=>{if(e.pointerId===lookId)lookId=null});renderer.domElement.addEventListener('pointercancel',()=>lookId=null);
+function holdButton(id,code){const b=document.querySelector(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[code]=true;b.setPointerCapture(e.pointerId)});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>keys[code]=false)}
+holdButton('#btnRun','ShiftLeft');holdButton('#btnUp','KeyW');holdButton('#btnDown','KeyS');
+document.querySelector('#btnInteract').addEventListener('pointerdown',e=>{e.preventDefault();interact()});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 const clock=new THREE.Clock();
-const mapCanvas=document.querySelector('#mapCanvas'),mapCtx=mapCanvas.getContext('2d');
-function mapPoint(x,z){return {x:(x+35)/70*mapCanvas.width,y:(z+65)/85*mapCanvas.height}}
-function drawMap(){
- const c=mapCtx,w=mapCanvas.width,h=mapCanvas.height;c.clearRect(0,0,w,h);
- c.fillStyle='#314a54';c.fillRect(0,0,w,h);
- c.fillStyle='#52636a';c.fillRect(mapPoint(-30,-57).x,mapPoint(-30,-57).y,w*60/70,h*70/85);
- c.fillStyle='#687a80';c.fillRect(mapPoint(-5,0).x,mapPoint(-5,0).y,w*10/70,h*9/85);
- c.strokeStyle='#c2cbd0';c.lineWidth=3;
- for(const x of [-2.4,2.4]){const p=mapPoint(x,-62),q=mapPoint(x,18);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(q.x,q.y);c.stroke()}
- c.strokeStyle='#8c9698';c.lineWidth=1;
- for(let z=-62;z<18;z+=2.5){const p=mapPoint(-3,z),q=mapPoint(3,z);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(q.x,q.y);c.stroke()}
- const tr=mapPoint(-2.6,-29);c.fillStyle='#1685b8';c.fillRect(tr.x,tr.y,w*5.2/70,h*32/85);
- c.strokeStyle='#b9e8f7';c.lineWidth=2;c.strokeRect(tr.x,tr.y,w*5.2/70,h*32/85);
- for(const m of [{x:0,z:-15},{x:7,z:-13},{x:-8,z:-5},{x:-5,z:3}]){const p=mapPoint(m.x,m.z);c.fillStyle='#f0c34c';c.beginPath();c.moveTo(p.x,p.y-7);c.lineTo(p.x+7,p.y);c.lineTo(p.x,p.y+7);c.lineTo(p.x-7,p.y);c.closePath();c.fill()}
- const p=mapPoint(player.pos.x,player.pos.z),dx=-Math.sin(player.yaw),dy=-Math.cos(player.yaw);
- c.fillStyle='#65edb1';c.beginPath();c.arc(p.x,p.y,7,0,Math.PI*2);c.fill();
- c.strokeStyle='#eafff5';c.lineWidth=2;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+dx*18,p.y+dy*18);c.stroke();
- c.fillStyle='#d7e5e9';c.font='11px system-ui';c.fillText('СЕВЕР ↑',8,15);
+const mapCanvas=document.querySelector('#mapCanvas'),fullMapCanvas=document.querySelector('#fullMapCanvas');
+function drawMapOn(canvas){
+ const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height,px=x=>(x+35)/70*w,pz=z=>(z+65)/85*h;
+ c.clearRect(0,0,w,h);c.fillStyle='#253b45';c.fillRect(0,0,w,h);
+ c.fillStyle='#52636a';c.fillRect(px(-30),pz(-57),w*60/70,h*70/85);
+ // Yard apron and marked pedestrian paths.
+ c.fillStyle='#687a80';c.fillRect(px(-5),pz(0),w*10/70,h*9/85);
+ c.strokeStyle='#9fb0b4';c.lineWidth=Math.max(2,w/300);c.setLineDash([w/90,w/90]);
+ c.beginPath();c.moveTo(px(-13),pz(17));c.lineTo(px(-13),pz(-57));c.lineTo(px(12),pz(-57));c.lineTo(px(12),pz(17));c.stroke();c.setLineDash([]);
+ // Tracks, sleepers and train body.
+ c.strokeStyle='#d0d7d9';c.lineWidth=Math.max(3,w/180);
+ for(const x of [-2.4,2.4]){c.beginPath();c.moveTo(px(x),pz(-62));c.lineTo(px(x),pz(18));c.stroke()}
+ c.strokeStyle='#8c9698';c.lineWidth=Math.max(1,w/500);
+ for(let z=-62;z<18;z+=2.5){c.beginPath();c.moveTo(px(-3),pz(z));c.lineTo(px(3),pz(z));c.stroke()}
+ c.fillStyle='#1685b8';c.fillRect(px(-2.6),pz(-29),w*5.2/70,h*32/85);c.strokeStyle='#b9e8f7';c.lineWidth=2;c.strokeRect(px(-2.6),pz(-29),w*5.2/70,h*32/85);
+ // Building, platform, workshop equipment and inspection markers.
+ c.fillStyle='#7d8c8f';c.fillRect(px(-30),pz(-57),w*60/70,h*3/85);c.fillRect(px(-30),pz(8),w*60/70,h*5/85);
+ for(const m of [{x:0,z:-15},{x:7,z:-13},{x:-8,z:-5},{x:-5,z:3}]){const x=px(m.x),y=pz(m.z),r=Math.max(5,w/65);c.fillStyle='#f0c34c';c.beginPath();c.moveTo(x,y-r);c.lineTo(x+r,y);c.lineTo(x,y+r);c.lineTo(x-r,y);c.closePath();c.fill()}
+ const x=px(player.pos.x),y=pz(player.pos.z),dx=-Math.sin(player.yaw),dy=-Math.cos(player.yaw);
+ c.fillStyle='#65edb1';c.beginPath();c.arc(x,y,Math.max(6,w/55),0,Math.PI*2);c.fill();c.strokeStyle='#eafff5';c.lineWidth=Math.max(2,w/300);c.beginPath();c.moveTo(x,y);c.lineTo(x+dx*w/22,y+dy*w/22);c.stroke();
+ c.fillStyle='#d7e5e9';c.font=`bold ${Math.max(12,w/32)}px system-ui`;c.fillText('СЕВЕР ↑',w*.025,h*.025+Math.max(12,w/32));
+ c.font=`${Math.max(10,w/45)}px system-ui`;c.fillText('УЧЕБНОЕ ДЕПО',px(-29),pz(15));
 }
+function drawMap(){drawMapOn(mapCanvas);if(document.querySelector('#fullMap').classList.contains('open'))drawMapOn(fullMapCanvas)}
+const fullMap=document.querySelector('#fullMap');
+document.querySelector('#mapPanel').onclick=()=>fullMap.classList.add('open');
+document.querySelector('#mapToggle').onclick=()=>fullMap.classList.add('open');
+document.querySelector('#closeMap').onclick=()=>fullMap.classList.remove('open');
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
 const forward=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw)),right=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw)),move=new THREE.Vector3();
-if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);
+if(keys.KeyW||axisY<-.18)move.add(forward);if(keys.KeyS||axisY>.18)move.sub(forward);if(keys.KeyD||axisX>.18)move.add(right);if(keys.KeyA||axisX<-.18)move.sub(right);
 if(move.lengthSq())player.pos.add(move.normalize().multiplyScalar((keys.ShiftLeft?8:5)*dt));
 player.pos.x=THREE.MathUtils.clamp(player.pos.x,-31,31);player.pos.z=THREE.MathUtils.clamp(player.pos.z,-62,18);
 camera.position.copy(player.pos);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
 if(selected==='pant'){if(keys.ArrowLeft)velocity-=1.7*dt;if(keys.ArrowRight)velocity+=1.7*dt}
 velocity+=(-angle*5.2-velocity*2.1)*dt;angle=THREE.MathUtils.clamp(angle+velocity*dt,-.48,.48);pant.rotation.z=angle;left.rotation.z=-angle*.8;right.rotation.z=angle*.8;top.position.y=1.75+Math.abs(angle)*.12;glow.intensity=Math.abs(angle)*1.5;
-const t=nearest();prompt.style.display=t?'block':'none';if(t)prompt.textContent=t.text;
+const t=nearest();prompt.style.display=t?'block':'none';if(t)prompt.textContent=t.text;if(!locked&&matchMedia('(pointer:fine)').matches){}
 drawMap();renderer.render(scene,camera)}
 animate();
 </script>
